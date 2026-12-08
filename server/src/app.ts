@@ -29,10 +29,20 @@ import {
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-/** De gedeployde commit (APP_VERSION uit compose), lokaal de versie uit package.json. */
-export const version: string =
-  process.env.APP_VERSION ||
-  JSON.parse(readFileSync(path.resolve(__dirname, "..", "package.json"), "utf8")).version;
+/**
+ * De release die draait (APP_VERSION uit de deploy; een volledige commit ingekort tot
+ * 7 tekens), lokaal de versie uit package.json.
+ */
+export function appVersion(value: string | undefined, fallback: string): string {
+  const v = value?.trim();
+  if (!v) return fallback;
+  return /^[0-9a-f]{40}$/i.test(v) ? v.slice(0, 7) : v;
+}
+
+export const version: string = appVersion(
+  process.env.APP_VERSION,
+  JSON.parse(readFileSync(path.resolve(__dirname, "..", "package.json"), "utf8")).version,
+);
 
 function send<T>(res: Response, result: ActionResult<T>) {
   if (result.ok) {

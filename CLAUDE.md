@@ -23,6 +23,7 @@ Is de plugin niet geladen, dan gelden in elk geval deze regels:
 Elke merge naar `main` gaat direct naar productie; de geschiedenis van `main` is het logboek van
 wat er live ging. **Elke commit is daarom een Conventional Commit** (`fix:`, `feat:`, `feat!:` voor
 iets dat een API, het schema of het deploycontract breekt, en `perf:` `refactor:` `docs:` `test:`
-`ci:` `build:` `chore:` voor de rest). Bij een squash-merge geldt dat ook voor de PR-titel.
+`ci:` `build:` `chore:` voor de rest). Bij een squash-merge geldt dat ook voor de PR-titel. Het prefix bepaalt
+de volgende versie: `feat!:` major, `feat:` minor, de rest patch (skill `release-deploy`).
 
 Eén logische wijziging per commit. De samenvatting in de gebiedende wijs en met een kleine letter.

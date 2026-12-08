@@ -131,12 +131,15 @@ wat elke deploy deed.
 
 ## Deploy
 
-Elke push naar `main` bouwt de images (getagd met de commit) en deployt ze direct
-naar **verlof.shelly-nas.nl**. `GET /api/health` meldt de commit die draait.
+Elke push naar `main` bouwt de images (getagd met de commit), deployt ze direct
+naar **verlof.shelly-nas.nl** en is een release: de versie (`vX.Y.Z`) volgt uit de
+Conventional Commits sinds de vorige release-tag (skill `release-deploy` in
+shelly-fundamentals). De app toont de versie onderaan het menu, uit `GET /api/health`.
+Zolang er nog geen release is, is dat de commit; de eerste release start je met
+*Actions → Build & Deploy to Production → Run workflow*, versie `1.0.0`.
 
-Opnieuw deployen of terugrollen: *Actions → Build & Deploy to Production → Run
-workflow* op `main` of op een branch of tag met een eerdere commit (of revert de
-commit en merge de revert).
+Opnieuw deployen of terugrollen: *Run workflow* zonder versie, op `main` of op een
+release-tag of branch met een eerdere commit (of revert de commit en push de revert).
 
 ### Productiedata
 

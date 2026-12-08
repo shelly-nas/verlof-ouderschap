@@ -1,25 +1,42 @@
 name: Build & Deploy to Production
 
-# Every push to main is deployed straight to production.
+# Every push to main is deployed straight to production; there is no
+# acceptance environment, so the push is the release.
 #
 # The images are tagged with the commit and with latest; production pins the
 # commit, so what runs is always a known commit and a rollback is deploying an
-# earlier one ("Run workflow" on that commit or branch).
+# earlier one ("Run workflow" on that commit, release tag or branch).
+#
+# Every deploy of main is a release: release-version.yml works out vX.Y.Z from
+# the Conventional Commits since the last release, and the deploy tags it once
+# it succeeded. Until the first release ("Run workflow" with version 1.0.0) the
+# app reports its commit instead. The app shows the version at the foot of its
+# menu, from GET /api/health (APP_VERSION).
 #
 # The production database lives in the external volume verlof-ouderschap_pgdata:
 # the volume the Next.js version of this app already kept its data in, so that
 # data carries over as is. The deploy creates it only if it is missing and
 # never removes it; no deploy, cleanup or `docker compose down -v` does.
+#
+# The database settings fall back to the POSTGRES_* names the Next.js version
+# used, so the password stays the one the existing data was created with.
 
 on:
   push:
     branches:
       - main
   # Redeploy or roll back: run on main, a tag or an earlier commit's branch.
+  # With a version: release exactly that one (1.0.0 for the first release).
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release this exact version (X.Y.Z), e.g. 1.0.0 for the first release; empty to redeploy or count on from the commits'
+        required: false
+        default: ''
 
 permissions:
-  contents: read
+  # Write: deploy-production.yml tags the release and creates the GitHub release.
+  contents: write
 
 # Deploys run one at a time and in order; a newer push waits instead of
 # cancelling a deploy halfway.
@@ -28,6 +45,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  version:
+    name: Release version
+    uses: shelly-nas/shared-workflows/.github/workflows/release-version.yml@main
+    with:
+      version: ${{ inputs.version }}
+
   build-server:
     name: Build and Push Server
     uses: shelly-nas/shared-workflows/.github/workflows/build-push-image.yml@main
@@ -60,20 +83,21 @@ jobs:
 
   deploy:
     name: Deploy to Production
-    needs: [build-server, build-client, build-db]
+    needs: [version, build-server, build-client, build-db]
     uses: shelly-nas/shared-workflows/.github/workflows/deploy-production.yml@main
     with:
       registry: ${{ vars.REGISTRY_URL }}
       deploy_directory: /volume1/docker/verlof-ouderschap
       compose_file: docker-compose.prod.yml
       image_tag: ${{ github.sha }}
+      # APP_VERSION in the .env; the commit is tagged v<version> after a successful deploy.
+      version: ${{ needs.version.outputs.version }}
+      release: ${{ needs.version.outputs.release == 'true' }}
       # Must match the external volume in docker-compose.prod.yml.
       persistent_volumes: verlof-ouderschap_pgdata
     secrets:
       registry_username: ${{ vars.REGISTRY_USERNAME }}
       registry_password: ${{ secrets.REGISTRY_PASSWORD }}
-      # Falls back to the POSTGRES_* names the Next.js version of this app used,
-      # so the password stays the one the existing data was created with.
       env_file_content: |
         DB_NAME=${{ vars.DB_NAME || vars.POSTGRES_DB || 'verlof' }}
         DB_USER=${{ vars.DB_USER || vars.POSTGRES_USER || 'verlof' }}

@@ -46,8 +46,9 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME:-verlof}
       SERVER_PORT: 3000
-      # De commit die draait; GET /api/health meldt hem als versie.
-      APP_VERSION: ${IMAGE_TAG}
+      # De release (1.2.3) die de deploy in de .env zet, anders de commit;
+      # GET /api/health meldt hem en de app toont hem in het menu.
+      APP_VERSION: ${APP_VERSION:-${IMAGE_TAG}}
       TZ: ${TZ:-Europe/Amsterdam}
       NODE_ENV: production
     depends_on:
