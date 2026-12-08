@@ -6,7 +6,7 @@ app). Elke schemawijziging is daarom een migratie `NNN_omschrijving.sql` in
 deze map: opeenvolgend genummerd, idempotent (`IF NOT EXISTS`) en additief. De
 server past openstaande migraties bij het opstarten toe en legt in
 `schema_migrations` vast wat al gedraaid heeft. Werk `database/init.sql` in
-dezelfde commit mee bij, zodat een verse installatie (lokaal, CI, acc) hetzelfde
+dezelfde commit mee bij, zodat een verse installatie (lokaal, CI) hetzelfde
 schema krijgt.
 
 De map is nog leeg omdat `init.sql` gelijk is aan het schema dat de

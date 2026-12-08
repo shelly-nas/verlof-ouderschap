@@ -7,13 +7,12 @@ knop een verlofmelding naar je werkgever mailen.
 De app volgt de shelly-nas standaarden uit
 [`shelly-nas/shelly-fundamentals`](https://github.com/shelly-nas/shelly-fundamentals):
 React + Vite + MUI in `client/`, Node + Express in `server/`, PostgreSQL 16 in
-`database/`, het Web App Template als huisstijl, een acceptatieomgeving per pull
-request en een deploy naar productie bij elke merge.
+`database/`, het Web App Template als huisstijl en een deploy naar productie bij
+elke push naar `main`.
 
 | Omgeving | Adres |
 |---|---|
 | Lokaal | http://localhost:5173 |
-| Acceptatie (elke PR) | http://verlof-acc.shelly-nas.nl |
 | Productie | http://verlof.shelly-nas.nl |
 
 ## Snel starten (lokaal)
@@ -45,7 +44,7 @@ server/     Express-API op poort 3000, alles onder /api
   src/repo.ts   alle SQL (geen ORM)
   src/app.ts    de routes; elk scherm haalt één kant-en-klaar antwoord op
   migrations/   schemawijzigingen op de productiedatabase, zie de README daar
-database/   init.sql (schema), seed.sql (verlofsoorten), seed-demo.sql (alleen lokaal/acc)
+database/   init.sql (schema), seed.sql (verlofsoorten), seed-demo.sql (alleen lokaal)
 ```
 
 De rekenkern in `server/src/domain/` is vrij van framework-code en volledig
@@ -132,12 +131,8 @@ wat elke deploy deed.
 
 ## Deploy
 
-1. Werk op een branch en open een PR naar `main`. Elke push daarop komt op
-   **verlof-acc.shelly-nas.nl**, met een verse database met demodata.
-2. **Mergen is releasen:** elke push naar `main` bouwt de images (getagd met de
-   commit) en deployt ze direct naar **verlof.shelly-nas.nl**. `GET /api/health`
-   meldt de commit die draait.
-3. Acc wordt afgebroken zodra de PR sluit.
+Elke push naar `main` bouwt de images (getagd met de commit) en deployt ze direct
+naar **verlof.shelly-nas.nl**. `GET /api/health` meldt de commit die draait.
 
 Opnieuw deployen of terugrollen: *Actions → Build & Deploy to Production → Run
 workflow* op `main` of op een branch of tag met een eerdere commit (of revert de

@@ -1,4 +1,4 @@
--- Demodata voor lokaal en acc. Komt nooit in het database-image.
+-- Demodata voor lokaal. Komt nooit in het database-image.
 --
 -- Twee contracten met een wissel op de eerste van deze maand (40 -> 32 uur),
 -- een kind van ruim drie maanden, het geboorteverlof en een deel van het

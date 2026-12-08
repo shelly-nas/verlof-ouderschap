@@ -13,12 +13,8 @@ Is de plugin niet geladen, dan gelden in elk geval deze regels:
   `verlof.shelly-nas.nl`. Elke merge naar `main` deployt direct naar productie.
 - **Productiedata** staat in het externe Docker-volume `verlof-ouderschap_pgdata` (het volume van de eerdere Next.js-versie). Een deploy maakt het aan als het
   ontbreekt en verwijdert het nooit; zet de naam in `docker-compose.prod.yml` en `persistent_volumes` in `deploy.yml`.
-- **Acc:** elke PR naar `main` wordt gedeployd naar `verlof-acc.shelly-nas.nl` via
-  `docker-compose.acc.yml` en `.github/workflows/acc.yml`, met een verse database met demodata, en
-  afgebroken zodra de PR sluit. Houd `docker-compose.acc.yml` gelijk aan prod, op namen, host en
-  databaseopslag (bind mount in plaats van het externe volume) na.
 - **Geheimen** staan alleen in `.env` (niet in git) en in GitHub-secrets. Een nieuwe env-variabele
-  komt in `docker-compose.prod.yml` én `docker-compose.acc.yml`, in `env_file_content` van `deploy.yml` én `acc.yml`, en in `.env.example`.
+  komt in `docker-compose.prod.yml`, in `env_file_content` van `deploy.yml`, en in `.env.example`.
 - **Schemawijzigingen:** vóór de eerste productiedeploy in `database/init.sql`. Daarna als idempotente,
   additieve migratie `server/migrations/NNN_*.sql`, en `init.sql` wordt meegewerkt.
 
