@@ -187,6 +187,8 @@ export type MonthResponse = {
   leaveTypes: LeaveType[];
   balances: Balance[];
   hoursPerWorkdayByDate: Record<string, number>;
+  /** Feestdagen in deze maand, met hun naam; daarop kun je geen verlof boeken. */
+  holidays: Record<string, string>;
   daysWithoutContract: number;
   contracts: { employerName: string; hoursPerWeek: number }[];
 };

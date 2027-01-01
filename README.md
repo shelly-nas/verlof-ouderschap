@@ -59,6 +59,9 @@ verlofdag is een kalenderdag, geen tijdstip. De client heeft een kopie van
 - **Maand invoeren**: een maandkalender. Kies een verlofsoort en klik op een
   dag om er een volledige verlofdag neer te zetten; nog een klik haalt hem weg.
   Klik op het urenlabel voor afwijkende uren of een tweede verlofsoort.
+  Op landelijke feestdagen ben je al vrij; die staan met hun naam in de kalender
+  en zijn niet te boeken. Ze komen uit het npm-pakket `date-holidays`. Goede
+  Vrijdag en Bevrijdingsdag hangen van je cao af en blijven gewoon te boeken.
   "Hele maand", "Elke ma/di/…" en "Vorige maand kopiëren" schelen typewerk.
   Zodra er iets verandert, verschijnt onderin de opslaanbalk; wegnavigeren met
   niet-opgeslagen wijzigingen vraagt om bevestiging. Opslaan is één

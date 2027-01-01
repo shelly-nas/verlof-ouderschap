@@ -173,8 +173,9 @@ function DayDialog({
 
   const leaveTypeById = new Map(data.leaveTypes.map((type) => [type.id, type]));
   const multipleChildren = data.children.length > 1;
+  const holiday = date ? data.holidays[date] : undefined;
   const available = data.leaveTypes.filter(
-    (type) => !rows.some((row) => row.leaveTypeId === type.id && row.childId === activeChildId),
+    (type) => !holiday && !rows.some((row) => row.leaveTypeId === type.id && row.childId === activeChildId),
   );
 
   return (
@@ -182,7 +183,10 @@ function DayDialog({
       <DialogTitle>{date ? capitalize(formatDayLong(date)) : ""}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ mb: 6 }}>
-          Een volledige dag is {formatHoursNumber(fullDayHours)} uur. Wijzigingen tellen mee zodra je de maand opslaat.
+          {holiday
+            ? `${holiday} is een feestdag; dan ben je al vrij. Je kunt het verlof hier weghalen.`
+            : `Een volledige dag is ${formatHoursNumber(fullDayHours)} uur.`}{" "}
+          Wijzigingen tellen mee zodra je de maand opslaat.
         </Typography>
 
         {rows.length === 0 ? (
@@ -341,6 +345,7 @@ function MonthEditor({ data, reload }: { data: MonthResponse; reload: () => void
   const exhausted = exhaustedLeaveTypeIds(rows, data.entries, data.balances, activeChildId);
   const activeExhausted = exhausted.has(activeLeaveTypeId);
 
+  const holidays = Object.entries(data.holidays);
   const totalHours = rows.reduce((sum, row) => sum + row.hours, 0);
   const projections = projectBalances(rows, data.entries, data.balances);
   const previousLabel = formatMonthNl(addMonthsOnly(`${month}-01`, -1));
@@ -531,10 +536,16 @@ function MonthEditor({ data, reload }: { data: MonthResponse; reload: () => void
                 today={data.today}
                 rowsByDate={rowsByDate}
                 leaveTypeById={leaveTypeById}
+                holidays={data.holidays}
                 isBookable={isBookable}
                 onToggle={onToggle}
                 onOpen={setSelectedDay}
               />
+              {holidays.length > 0 && (
+                <Typography variant="body2" sx={{ display: { sm: "none" }, mt: 4, px: 2 }}>
+                  Feestdagen: {holidays.map(([date, name]) => `${Number(date.slice(8, 10))} ${name}`).join(", ")}
+                </Typography>
+              )}
               <Box
                 sx={{
                   mt: 4,

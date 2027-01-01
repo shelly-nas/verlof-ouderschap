@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type Queryable, getPool, transaction } from "./db";
+import { holidayName } from "./domain/holidays";
 import type { LeaveEntryLike } from "./domain/balances";
 import { type ContractLike, contractForDate } from "./domain/contracts";
 import { type DateOnly, addMonthsOnly, endOfMonth, formatDateNl, startOfMonth } from "./domain/dates";
@@ -339,11 +340,13 @@ export async function savePeriod(from: DateOnly, to: DateOnly, rows: unknown): P
   const parsed = periodSaveSchema.safeParse({ from, to, rows });
   if (!parsed.success) return invalid(parsed.error);
 
-  const [contracts, children, leaveTypes] = await Promise.all([
+  const [contracts, children, leaveTypes, savedEntries] = await Promise.all([
     getContracts(),
     getChildren(),
     getLeaveTypes(),
+    getLeaveEntries(parsed.data),
   ]);
+  const savedKeys = new Set(savedEntries.map((entry) => `${entry.date}|${entry.childId}|${entry.leaveTypeId}`));
   const childIds = new Set(children.map((child) => child.id));
   const leaveTypeIds = new Set(leaveTypes.map((type) => type.id));
 
@@ -375,6 +378,12 @@ export async function savePeriod(from: DateOnly, to: DateOnly, rows: unknown): P
     }
 
     const key = `${row.date}|${row.childId}|${row.leaveTypeId}`;
+    // Verlof dat al op een feestdag stond, mag blijven staan; nieuw verlof niet.
+    const holiday = holidayName(row.date);
+    if (holiday && !savedKeys.has(key)) {
+      errors.push(`${formatDateNl(row.date)} is een feestdag (${holiday}); dan ben je al vrij.`);
+      continue;
+    }
     if (keep.has(key)) {
       errors.push(
         `Dubbele regel voor ${formatDateNl(row.date)}: combineer de uren van dezelfde verlofsoort en hetzelfde kind.`,
@@ -440,7 +449,7 @@ export async function copyPreviousMonth(month: string): Promise<ActionResult> {
   }
 
   // Dezelfde dag-van-de-maand aanhouden; dagen die in deze maand niet bestaan
-  // (31 januari naar februari) vallen af.
+  // (31 januari naar februari) en feestdagen vallen af.
   const daysInMonth = Number(endOfMonth(start).slice(8, 10));
   const rows: LeaveRowInput[] = previous
     .filter((entry) => Number(entry.date.slice(8, 10)) <= daysInMonth)
@@ -450,7 +459,8 @@ export async function copyPreviousMonth(month: string): Promise<ActionResult> {
       leaveTypeId: entry.leaveTypeId,
       hours: entry.hours,
       note: entry.note,
-    }));
+    }))
+    .filter((row) => holidayName(row.date) === null);
 
   if (rows.length === 0) {
     return fail(["De vorige maand bevat geen dagen die in deze maand passen."]);

@@ -176,6 +176,37 @@ describe("API tegen Postgres", async () => {
     assert.deepEqual(june.map((entry: { date: string }) => entry.date), ["2026-06-06"]);
   });
 
+  it("houdt feestdagen vrij bij invoeren en kopiëren", { skip: !usable }, async () => {
+    const { json: children } = await call("GET", "/children");
+    const { json: leaveTypes } = await call("GET", "/leave-types");
+    const childId = children.children[0].id;
+    const leaveTypeId = leaveTypes[0].id;
+    const row = (date: string, hours = 6.4) => ({ date, childId, leaveTypeId, hours });
+    const dates = async (month: string) =>
+      (await call("GET", `/months/${month}`)).json.entries.map((entry: { date: string }) => entry.date);
+
+    const { json: december } = await call("GET", "/months/2026-12");
+    assert.deepEqual(december.holidays, { "2026-12-25": "Kerstmis", "2026-12-26": "Tweede kerstdag" });
+    assert.equal(december.hoursPerWorkdayByDate["2026-12-25"], undefined);
+    assert.equal(december.hoursPerWorkdayByDate["2026-12-24"], 6.4);
+    assert.equal(december.daysWithoutContract, 0);
+
+    const refused = await call("PUT", "/months/2026-12", { rows: [row("2026-12-25")] });
+    assert.equal(refused.status, 400);
+    assert.match(refused.json.errors[0], /Kerstmis/);
+
+    await call("PUT", "/months/2026-11", { rows: [row("2026-11-24"), row("2026-11-25")] });
+    assert.equal((await call("POST", "/months/2026-12/copy-previous")).status, 200);
+    assert.deepEqual(await dates("2026-12"), ["2026-12-24"]);
+
+    // Verlof dat er al stond van vóór deze regel blokkeert het opslaan niet en is weg te halen.
+    await getPool().query(`UPDATE "LeaveEntry" SET "date" = '2026-12-25' WHERE "date" = '2026-12-24'`);
+    const kept = await call("PUT", "/months/2026-12", { rows: [row("2026-12-25"), row("2026-12-28")] });
+    assert.equal(kept.status, 200, JSON.stringify(kept.json));
+    await call("PUT", "/months/2026-12", { rows: [row("2026-12-28")] });
+    assert.deepEqual(await dates("2026-12"), ["2026-12-28"]);
+  });
+
   it("levert de schermgegevens", { skip: !usable }, async () => {
     const overview = await call("GET", "/overview");
     assert.equal(overview.status, 200);

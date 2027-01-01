@@ -12,6 +12,8 @@ type Props = {
   today: DateOnly;
   rowsByDate: Map<string, Row[]>;
   leaveTypeById: Map<string, LeaveType>;
+  /** Feestdagen met hun naam. */
+  holidays: Record<string, string>;
   isBookable: (date: DateOnly) => boolean;
   /** Een klik op de dag: zet de gekozen verlofsoort neer of haalt hem weg. */
   onToggle: (date: DateOnly) => void;
@@ -29,6 +31,7 @@ export const MonthCalendar = memo(function MonthCalendar({
   today,
   rowsByDate,
   leaveTypeById,
+  holidays,
   isBookable,
   onToggle,
   onOpen,
@@ -75,6 +78,7 @@ export const MonthCalendar = memo(function MonthCalendar({
               inMonth={date.startsWith(month)}
               isToday={date === today}
               bookable={isBookable(date)}
+              holiday={holidays[date]}
               rows={rowsByDate.get(date) ?? []}
               leaveTypeById={leaveTypeById}
               onToggle={onToggle}
@@ -92,6 +96,7 @@ function DayCell({
   inMonth,
   isToday,
   bookable,
+  holiday,
   rows,
   leaveTypeById,
   onToggle,
@@ -101,6 +106,7 @@ function DayCell({
   inMonth: boolean;
   isToday: boolean;
   bookable: boolean;
+  holiday?: string;
   rows: Row[];
   leaveTypeById: Map<string, LeaveType>;
   onToggle: (date: DateOnly) => void;
@@ -135,7 +141,7 @@ function DayCell({
       <ButtonBase
         disabled={!bookable}
         onClick={() => onToggle(date)}
-        aria-label={bookable ? label : `${formatDayLong(date)}: geen contract`}
+        aria-label={bookable ? label : `${formatDayLong(date)}: ${holiday ? `${holiday}, vrij` : "geen contract"}`}
         sx={{
           position: "absolute",
           inset: 0,
@@ -170,6 +176,16 @@ function DayCell({
         >
           {day}
         </Box>
+
+        {/* Op een telefoon is de cel te smal; daar staan de namen onder de kalender. */}
+        {holiday && (
+          <Box
+            component="span"
+            sx={{ display: { xs: "none", sm: "block" }, px: 1, fontSize: 12, lineHeight: 1.3, color: "text.secondary", overflowWrap: "anywhere" }}
+          >
+            {holiday}
+          </Box>
+        )}
 
         {/* Telefoon: stippen. Groter: de namen. */}
         <Box component="span" sx={{ display: { xs: "flex", sm: "none" }, gap: "3px", flexWrap: "wrap", px: "2px" }}>

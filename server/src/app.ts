@@ -3,6 +3,7 @@ import path from "node:path";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { getPool } from "./db";
 import { balancesFor } from "./domain/balances";
+import { holidayName } from "./domain/holidays";
 import { activeContract, contractForDate, findContractOverlaps, hoursPerWorkday } from "./domain/contracts";
 import { type DateOnly, endOfMonth, monthKey, startOfMonth, today } from "./domain/dates";
 import { buildLeaveEmail, daysUntilDeadline, reportingMonthFor } from "./domain/mailto";
@@ -183,6 +184,8 @@ export function createApp() {
     const now = today();
 
     // Per dag het contract dat er geldt; de kalender leidt daar het rooster uit af.
+    // Een feestdag staat er niet in: daarop ben je al vrij en boek je geen verlof.
+    const holidays: Record<string, string> = {};
     const hoursPerWorkdayByDate: Record<string, number> = {};
     const contractsInMonth = new Map<string, { employerName: string; hoursPerWeek: number }>();
     let daysWithoutContract = 0;
@@ -191,8 +194,10 @@ export function createApp() {
     for (let day = 1; day <= lastDay; day += 1) {
       const date = `${month}-${`${day}`.padStart(2, "0")}`;
       const contract = contractForDate(contracts, date);
+      const holiday = holidayName(date);
+      if (holiday) holidays[date] = holiday;
       if (contract) {
-        hoursPerWorkdayByDate[date] = hoursPerWorkday(contract);
+        if (!holiday) hoursPerWorkdayByDate[date] = hoursPerWorkday(contract);
         contractsInMonth.set(contract.id, {
           employerName: contract.employerName,
           hoursPerWeek: contract.hoursPerWeek,
@@ -210,6 +215,7 @@ export function createApp() {
       leaveTypes,
       balances: balancesFor({ children, leaveTypes, contracts, supplements, entries, today: now }),
       hoursPerWorkdayByDate,
+      holidays,
       daysWithoutContract,
       contracts: [...contractsInMonth.values()],
     });
